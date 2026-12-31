@@ -1,4 +1,4 @@
-# CloudZenia — Document Summarization Pipeline
+# CloudZenia - Document Summarization Pipeline
 
 ## Project Overview
 
