@@ -1,20 +1,48 @@
-# CloudZenia - Document Summarization Pipeline
+# CloudZenia — Document Summarization Pipeline
 
 ## Project Overview
 
-For this project, I designed a Document Summarization Pipeline using AWS services and Generative AI to help users generate concise summaries from uploaded documents. My proposed architecture uses Amazon S3 for storing documents and summaries, AWS Lambda for document processing, Amazon Bedrock for AI inference, and AWS Step Functions for managing the workflow. I also included Amazon EventBridge to trigger the workflow when a document is uploaded.
+For this assignment, I designed a Document Summarization Pipeline using AWS services and Generative AI. My goal is to automate the process of accepting a document, validating it, generating a meaningful summary, and returning the result to the user.
 
-## Implementation Approach
+## Architecture and Approach
 
-For the implementation task, I chose **Option B — Prompt Engineering**. I developed a Python function that dynamically constructs summarization prompts based on document length and returns both the generated prompt and the reasoning behind the selected approach. I also handled edge cases such as empty documents, invalid inputs, incorrect configuration values, and very long documents. For oversized documents, the function recommends chunk-based summarization instead of sending the entire document in one request.
+The process starts when a user uploads a document to **Amazon S3**, which stores the original file. **Amazon EventBridge** detects the upload event and triggers the workflow managed by **AWS Step Functions**.
 
-I selected Amazon Bedrock as my primary AI inference option because it provides managed access to foundation models. As an alternative, I considered Ollama for running an open-weight model on a local machine or self-managed server. I also considered important challenges such as hallucinations, prompt injection, error handling, and cost optimization while designing the architecture.
+AWS Lambda then validates and prepares the document for summarization. The workflow checks whether the document is too large for a single model request. If it is too large, the document is split into smaller chunks before summarization. Otherwise, the document proceeds directly to Amazon Bedrock.
 
-## How to Run
+**Amazon Bedrock** generates the summary using the selected foundation model. The workflow checks whether the model call succeeds. If it fails, the system retries the request with a delay, up to three attempts. If the request succeeds, AWS Lambda processes the result, handles the response, and saves the final summary in Amazon S3. The completed summary is then made available to the user.
 
-1. Make sure Python 3 is installed.
+I designed this workflow with conditional branches and retry handling to manage different document sizes and temporary model failures. This makes the processing flow easier to understand and maintain.
+
+## Python Implementation — Option B
+
+For the implementation task, I chose **Option B: Prompt Engineering**. I created a Python function that dynamically constructs summarization prompts based on document length and returns both the final prompt and an explanation of the selected approach.
+
+The implementation handles empty documents, invalid inputs, incorrect configuration values, and very long documents. For oversized documents, it recommends chunk-based summarization instead of including the entire document in a single prompt.
+
+## Technologies Used
+
+- **Amazon S3:** Stores original documents and generated summaries.
+- **Amazon EventBridge:** Detects document-upload events and triggers the workflow.
+- **AWS Lambda:** Validates documents, prepares text, and processes model responses.
+- **Amazon Bedrock:** Generates summaries using a foundation model.
+- **AWS Step Functions:** Coordinates processing, conditional branches, and retry handling.
+- **Python:** Implements the dynamic prompt-generation logic.
+
+## Running the Python Implementation
+
+1. Install Python 3.
 2. Save the implementation as `prompt_engineering.py`.
-3. Run the file using `python prompt_engineering.py`.
-4. Test the function with normal, empty, invalid, and very long document inputs.
+3. Open a terminal in the project directory.
+4. Run `python prompt_engineering.py`.
+5. Test the function with short, medium, empty, invalid, and very long document inputs.
 
-**Note:** The Python implementation constructs prompts and explains the selected strategy; it does not make live calls to Amazon Bedrock or Ollama. The AWS architecture represents my proposed system design.
+## Important Notes
+
+The Python implementation currently focuses on prompt construction and reasoning; it does not make live calls to Amazon Bedrock or Ollama. The AWS architecture describes the proposed end-to-end system, including the integration and workflow logic required for deployment.
+
+For the deployed workflow, the oversized-document branch must summarize each chunk and combine the intermediate summaries before saving the final result. If all model retries fail, the workflow should return a clear failure status instead of saving an invalid summary.
+
+## Conclusion
+
+Through this assignment, I explored how AWS services and Generative AI can work together to automate document summarization. My design focuses on dynamic prompt generation, conditional processing, error handling, and cost-conscious model usage while keeping each component responsible for a specific task.
